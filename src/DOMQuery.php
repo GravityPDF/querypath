@@ -395,7 +395,8 @@ class DOMQuery extends DOM
 			}
 
 			// So 1 and 2 should be MIME types, and 3 should be the base64-encoded data.
-			$regex   = '/^data:([a-zA-Z0-9]+)\/([a-zA-Z0-9]+);base64,(.*)$/';
+			// The type and subtype accept the characters RFC 6838 allows, such as the "-" in application/octet-stream.
+			$regex   = '/^data:([a-zA-Z0-9!#$&^_.+-]+)\/([a-zA-Z0-9!#$&^_.+-]+);base64,(.*)$/';
 			$matches = [];
 			preg_match($regex, $data, $matches);
 
