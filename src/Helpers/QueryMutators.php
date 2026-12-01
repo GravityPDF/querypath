@@ -655,10 +655,10 @@ trait QueryMutators
 				$m->removeAttribute('class');
 			}
 		} else {
-			$to_remove = array_filter(explode(' ', $class));
+			$to_remove = array_filter(preg_split('/\s+/', $class));
 			foreach ($this->elements() as $m) {
 				if ($m->hasAttribute('class')) {
-					$vals = array_filter(explode(' ', $m->getAttribute('class')));
+					$vals = array_filter(preg_split('/\s+/', $m->getAttribute('class')));
 					$buf  = [];
 					foreach ($vals as $v) {
 						if (! in_array($v, $to_remove)) {

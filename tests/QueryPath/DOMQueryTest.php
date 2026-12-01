@@ -1530,6 +1530,23 @@ class DOMQueryTest extends TestCase
 		)->addClass('testClass')->removeClass('innerClass')->hasClass('testClass'));
 	}
 
+	public function testClassMethodsSplitOnAnyWhitespace()
+	{
+		// The HTML parsers keep tabs and newlines in attribute values, unlike the XML parser.
+		$html = "<html><body><p class=\"one\n\ttwo\">a</p><div class=\"three\tfour\">b</div></body></html>";
+
+		$this->assertTrue(html5qp($html, 'p')->hasClass('one'));
+		$this->assertTrue(html5qp($html, 'p')->hasClass('two'));
+		$this->assertSame('two', html5qp($html, 'p')->removeClass('one')->attr('class'));
+		$this->assertSame('three', html5qp($html, 'div')->removeClass('four')->attr('class'));
+
+		// A class selector with no element name finds them as well.
+		$this->assertSame(1, html5qp($html)->find('.one')->count());
+		$this->assertSame(1, html5qp($html)->find('.two')->count());
+		$this->assertSame(1, html5qp($html)->find('.three.four')->count());
+		$this->assertSame(1, html5qp($html, '.four')->count());
+	}
+
 	public function testAdd()
 	{
 		$file = DATA_FILE;
