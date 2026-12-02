@@ -2663,6 +2663,22 @@ class DOMQueryTest extends TestCase
 		$this->assertEquals('text/plain', $result['mime'], 'Should return the original MIME');
 	}
 
+	public function testDataURLRoundTripsMimeTypesWithPunctuation()
+	{
+		$xml = '<?xml version="1.0"?><root><item/></root>';
+		$qp  = qp($xml, 'item');
+
+		// The default MIME type, written when none is given.
+		$qp->dataURL('secret', 'Hi!');
+		$this->assertSame(['mime' => 'application/octet-stream', 'data' => 'Hi!'], $qp->dataURL('secret'));
+
+		$qp->dataURL('secret', '<svg/>', 'image/svg+xml');
+		$this->assertSame(['mime' => 'image/svg+xml', 'data' => '<svg/>'], $qp->dataURL('secret'));
+
+		$qp->dataURL('secret', '{}', 'application/vnd.api+json');
+		$this->assertSame(['mime' => 'application/vnd.api+json', 'data' => '{}'], $qp->dataURL('secret'));
+	}
+
 	public function testEncodeDataURL()
 	{
 		$data = QueryPath::encodeDataURL('Hi!', 'text/plain');
