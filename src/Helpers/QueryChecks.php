@@ -149,7 +149,7 @@ trait QueryChecks
 	{
 		foreach ($this->elements() as $m) {
 			if ($m->hasAttribute('class')) {
-				$vals = explode(' ', $m->getAttribute('class'));
+				$vals = preg_split('/\s+/', $m->getAttribute('class'));
 				if (in_array($class, $vals)) {
 					return true;
 				}

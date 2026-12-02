@@ -820,7 +820,7 @@ class DOMTraverser implements Traverser
 			/** @var DOMElement $subNode */
 			foreach ($nl as $subNode) {
 				$classes    = $subNode->getAttribute('class');
-				$classArray = explode(' ', $classes);
+				$classArray = preg_split('/\s+/', $classes);
 
 				$intersect = array_intersect($selector->classes, $classArray);
 				if (count($intersect) === count($selector->classes)) {
