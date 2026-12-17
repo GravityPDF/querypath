@@ -14,6 +14,16 @@ jobs:
           - php-versions: '8.3'
             os: ubuntu-24.04
             report: true
+          # masterminds/html5 2.12.0+ (which fixes the advisories reported for <=2.11.0) needs PHP 7.4,
+          # and Composer 2.9+ refuses to install versions with known advisories, so nothing installable
+          # is left on PHP 7.1-7.3. Allow those jobs to fall back to html5 2.10.1 so the library's
+          # declared PHP support stays tested.
+          - php-versions: '7.1'
+            no-blocking: true
+          - php-versions: '7.2'
+            no-blocking: true
+          - php-versions: '7.3'
+            no-blocking: true
 
     name: PHP ${{ matrix.php-versions }} PHPUnit Test
     steps:
@@ -30,6 +40,8 @@ jobs:
 
       - name: Install Composer Dependencies
         uses: ramsey/composer-install@v4
+        env:
+          COMPOSER_NO_BLOCKING: ${{ matrix.no-blocking && '1' || '' }}
 
       - name: Log debug information
         run: |
