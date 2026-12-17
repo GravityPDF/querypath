@@ -84,6 +84,19 @@ class UtilTest extends TestCase
 		$this->assertFalse(Util::matchesAttributeValue('two', "one\x0Btwo", EventHandler::CONTAINS_WITH_SPACE));
 	}
 
+	public function testMatchesAttributeValueIsExactlyComparesText()
+	{
+		$this->assertTrue(Util::matchesAttributeValue('1', '1', EventHandler::IS_EXACTLY));
+		$this->assertTrue(Util::matchesAttributeValue(1, '1', EventHandler::IS_EXACTLY));
+
+		// PHP's == treats numeric strings as numbers; attribute values are text.
+		foreach (['01', '1.0', '1e0', ' 1', '1 '] as $haystack) {
+			$this->assertFalse(Util::matchesAttributeValue('1', $haystack, EventHandler::IS_EXACTLY), $haystack);
+		}
+		$this->assertFalse(Util::matchesAttributeValue('100', '1e2', EventHandler::IS_EXACTLY));
+		$this->assertFalse(Util::matchesAttributeValue('0', '0.0', EventHandler::IS_EXACTLY));
+	}
+
 	public function testMatchesAttributeValueEmptySubstringMatchesNothing()
 	{
 		foreach ([EventHandler::BEGINS_WITH, EventHandler::ENDS_WITH, EventHandler::CONTAINS_IN_STRING] as $operation) {
@@ -126,6 +139,13 @@ class UtilTest extends TestCase
 		$this->assertSame(0, html5qp($html, 'img[src$=""]')->count());
 		$this->assertSame(0, html5qp($html, 'img[src^=""]')->count());
 		$this->assertSame(0, html5qp($html, 'img[src*=""]')->count());
+
+		$numbers = '<!DOCTYPE html><html><body>'
+			. '<p id="one" data-n="1">a</p><p id="zero-one" data-n="01">b</p><p id="float" data-n="1.0">c</p>'
+			. '</body></html>';
+		$this->assertSame(['one'], $this->ids(html5qp($numbers, 'p[data-n="1"]')));
+		$this->assertSame(['one'], $this->ids(html5qp($numbers, 'p[data-n=1]')));
+		$this->assertSame(['zero-one'], $this->ids(html5qp($numbers, 'p[data-n="01"]')));
 	}
 
 	public function testLangPseudoClassThroughFind()
