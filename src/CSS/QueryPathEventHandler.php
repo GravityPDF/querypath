@@ -969,7 +969,7 @@ class QueryPathEventHandler implements EventHandler, Traverser
 		// TODO: This checks for cases where an explicit language is
 		// set. The spec seems to indicate that an element should inherit
 		// language from the parent... but this is unclear.
-		$operator = (strpos($value, '-') !== false) ? self::IS_EXACTLY : self::CONTAINS_WITH_HYPHEN;
+		$operator = self::CONTAINS_WITH_HYPHEN;
 
 		$orig      = $this->matches;
 		$origDepth = $this->findAnyElement;
@@ -1172,35 +1172,12 @@ class QueryPathEventHandler implements EventHandler, Traverser
 
 	/**
 	 * Check for attr value matches based on an operation.
+	 *
+	 * Uses the same matching as the DOMTraverser engine behind find().
 	 */
 	protected function attrValMatches($needle, $haystack, $operation)
 	{
-
-		if (strlen($haystack) < strlen($needle)) {
-			return false;
-		}
-
-		// According to the spec:
-		// "The case-sensitivity of attribute names in selectors depends on the document language."
-		// (6.3.2)
-		// To which I say, "huh?". We assume case sensitivity.
-		switch ($operation) {
-			case EventHandler::IS_EXACTLY:
-				return $needle == $haystack;
-			case EventHandler::CONTAINS_WITH_SPACE:
-				return in_array($needle, explode(' ', $haystack));
-			case EventHandler::CONTAINS_WITH_HYPHEN:
-				return in_array($needle, explode('-', $haystack));
-			case EventHandler::CONTAINS_IN_STRING:
-				return strpos($haystack, $needle) !== false;
-			case EventHandler::BEGINS_WITH:
-				return strpos($haystack, $needle) === 0;
-			case EventHandler::ENDS_WITH:
-				//return strrpos($haystack, $needle) === strlen($needle) - 1;
-				return preg_match('/' . $needle . '$/', $haystack) == 1;
-		}
-
-		return false; // Shouldn't be able to get here.
+		return Util::matchesAttributeValue($needle, $haystack, $operation);
 	}
 
 	/**

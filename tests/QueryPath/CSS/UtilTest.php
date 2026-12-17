@@ -78,6 +78,22 @@ class UtilTest extends TestCase
 		$this->assertFalse(Util::matchesAttributeValue('tw', 'one two', EventHandler::CONTAINS_WITH_SPACE));
 		$this->assertFalse(Util::matchesAttributeValue('one two', 'one two', EventHandler::CONTAINS_WITH_SPACE));
 		$this->assertFalse(Util::matchesAttributeValue('', 'one two', EventHandler::CONTAINS_WITH_SPACE));
+
+		// CSS whitespace is space, tab, LF, FF and CR; a vertical tab is part of a word.
+		$this->assertTrue(Util::matchesAttributeValue('two', "one\ftwo\rthree", EventHandler::CONTAINS_WITH_SPACE));
+		$this->assertFalse(Util::matchesAttributeValue('two', "one\x0Btwo", EventHandler::CONTAINS_WITH_SPACE));
+	}
+
+	public function testMatchesAttributeValueEmptySubstringMatchesNothing()
+	{
+		foreach ([EventHandler::BEGINS_WITH, EventHandler::ENDS_WITH, EventHandler::CONTAINS_IN_STRING] as $operation) {
+			$this->assertFalse(Util::matchesAttributeValue('', 'photo.png', $operation));
+			$this->assertFalse(Util::matchesAttributeValue('', '', $operation));
+		}
+
+		// = and |= still match an empty attribute value.
+		$this->assertTrue(Util::matchesAttributeValue('', '', EventHandler::IS_EXACTLY));
+		$this->assertTrue(Util::matchesAttributeValue('', '', EventHandler::CONTAINS_WITH_HYPHEN));
 	}
 
 	public function testMatchesAttributeValueHyphenPrefix()
@@ -107,6 +123,30 @@ class UtilTest extends TestCase
 		$this->assertSame(0, html5qp($html, 'p[class~="three"]')->count());
 		$this->assertSame(['us'], $this->ids(html5qp($html, 'span[lang|="en"]')));
 		$this->assertSame(['us'], $this->ids(html5qp($html, 'span[lang|="en-US"]')));
+		$this->assertSame(0, html5qp($html, 'img[src$=""]')->count());
+		$this->assertSame(0, html5qp($html, 'img[src^=""]')->count());
+		$this->assertSame(0, html5qp($html, 'img[src*=""]')->count());
+	}
+
+	public function testLangPseudoClassThroughFind()
+	{
+		$html = '<!DOCTYPE html><html><body>'
+			. '<p id="tw" lang="zh-Hant-TW">a</p>'
+			. '<p id="us" lang="EN-us">b</p>'
+			. '<p id="xen" lang="x-en">c</p>'
+			. '</body></html>';
+
+		// A hyphenated range matches longer tags too.
+		$this->assertSame(['tw'], $this->ids(html5qp($html, 'p:lang(zh-Hant)')));
+		$this->assertSame(['tw'], $this->ids(html5qp($html, 'p:lang(zh-Hant-TW)')));
+
+		// Matching ignores ASCII case.
+		$this->assertSame(['us'], $this->ids(html5qp($html, 'p:lang(en)')));
+		$this->assertSame(['us'], $this->ids(html5qp($html, 'p:lang(en-US)')));
+
+		// A later hyphen-separated part is not a match.
+		$this->assertSame(0, html5qp($html, 'p:lang(us)')->count());
+		$this->assertSame(0, html5qp($html, 'p:lang(zh-Han)')->count());
 	}
 
 	private function ids($qp): array

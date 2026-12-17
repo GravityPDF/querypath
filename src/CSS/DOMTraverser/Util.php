@@ -418,18 +418,19 @@ class Util
 			case EventHandler::IS_EXACTLY:
 				return $needle == $haystack;
 			case EventHandler::CONTAINS_WITH_SPACE:
-				// One of the whitespace-separated words is exactly $needle.
-				return $needle !== '' && in_array($needle, preg_split('/\s+/', $haystack), true);
+				// One of the words separated by CSS whitespace (space, tab, LF, FF, CR) is exactly $needle.
+				return $needle !== '' && in_array($needle, preg_split('/[ \t\n\f\r]+/', $haystack), true);
 			case EventHandler::CONTAINS_WITH_HYPHEN:
 				// Exactly $needle, or $needle followed by a hyphen.
 				return $haystack === $needle || strpos($haystack, $needle . '-') === 0;
+			// CSS: if the value of *=, ^= or $= is the empty string, the selector matches nothing.
 			case EventHandler::CONTAINS_IN_STRING:
-				return strpos($haystack, $needle) !== false;
+				return $needle !== '' && strpos($haystack, $needle) !== false;
 			case EventHandler::BEGINS_WITH:
-				return strpos($haystack, $needle) === 0;
+				return $needle !== '' && strpos($haystack, $needle) === 0;
 			case EventHandler::ENDS_WITH:
 				// Compare as plain text: the value is not a regular expression.
-				return $needle === '' || substr($haystack, -strlen($needle)) === $needle;
+				return $needle !== '' && substr($haystack, -strlen($needle)) === $needle;
 		}
 
 		return false; // Shouldn't be able to get here.

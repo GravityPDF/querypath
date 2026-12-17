@@ -420,17 +420,26 @@ class QueryPathEventHandlerTest extends TestCase
 		$match = $this->firstMatch($matches);
 		$this->assertEquals('one', $match->getAttribute('id'));
 
+		$handler = new QueryPathEventHandler($doc);
+		$handler->find('inside[name~="establish"]');
+		$this->assertEquals(0, $handler->getMatches()->count());
+
 		// Test containsWithHyphen
 		$xml = '<?xml version="1.0" ?><test><inside id="one" name="en-us"/>Text<inside/></test>';
 		$doc = new DomDocument();
 		$doc->loadXML($xml);
 
 		$handler = new QueryPathEventHandler($doc);
-		$handler->find('inside[name|="us"]');
+		$handler->find('inside[name|="en"]');
 		$matches = $handler->getMatches();
 		$this->assertEquals(1, $matches->count());
 		$match = $this->firstMatch($matches);
 		$this->assertEquals('one', $match->getAttribute('id'));
+
+		// |= matches the value or the value followed by "-", not a later part.
+		$handler = new QueryPathEventHandler($doc);
+		$handler->find('inside[name|="us"]');
+		$this->assertEquals(0, $handler->getMatches()->count());
 	}
 
 	public function testPseudoClassLang()
@@ -454,12 +463,10 @@ class QueryPathEventHandlerTest extends TestCase
 		$match = $this->firstMatch($matches);
 		$this->assertEquals('one', $match->getAttribute('id'));
 
+		// A later hyphen-separated part is not a language range.
 		$handler = new QueryPathEventHandler($doc);
 		$handler->find('inside:lang(us)');
-		$matches = $handler->getMatches();
-		$this->assertEquals(1, $matches->count());
-		$match = $this->firstMatch($matches);
-		$this->assertEquals('one', $match->getAttribute('id'));
+		$this->assertEquals(0, $handler->getMatches()->count());
 
 		$xml = '<?xml version="1.0" ?><test><inside lang="en-us" id="one"/>Text<inside lang="us" id="two"/></test>';
 		$doc = new DomDocument();
@@ -468,8 +475,8 @@ class QueryPathEventHandlerTest extends TestCase
 		$handler = new QueryPathEventHandler($doc);
 		$handler->find(':lang(us)');
 		$matches = $handler->getMatches();
-		$this->assertEquals(2, $matches->count());
-		$match = $this->nthMatch($matches, 1);
+		$this->assertEquals(1, $matches->count());
+		$match = $this->firstMatch($matches);
 		$this->assertEquals('two', $match->getAttribute('id'));
 
 		$xml = '<?xml version="1.0" ?>
@@ -481,7 +488,7 @@ class QueryPathEventHandlerTest extends TestCase
 		$doc->loadXML($xml);
 
 		$handler = new QueryPathEventHandler($doc);
-		$handler->find(':lang(us)');
+		$handler->find(':lang(en)');
 		$matches = $handler->getMatches();
 		$this->assertEquals(2, $matches->count());
 		$match = $this->nthMatch($matches, 1);
