@@ -405,6 +405,9 @@ class Util
 	 */
 	public static function matchesAttributeValue($needle, $haystack, $operation): bool
 	{
+		// Attribute values are text: compare them as strings, never as numbers.
+		$needle   = (string) $needle;
+		$haystack = (string) $haystack;
 
 		if (strlen($haystack) < strlen($needle)) {
 			return false;
@@ -416,7 +419,7 @@ class Util
 		// To which I say, "huh?". We assume case sensitivity.
 		switch ($operation) {
 			case EventHandler::IS_EXACTLY:
-				return $needle == $haystack;
+				return $needle === $haystack;
 			case EventHandler::CONTAINS_WITH_SPACE:
 				// One of the words separated by CSS whitespace (space, tab, LF, FF, CR) is exactly $needle.
 				return $needle !== '' && in_array($needle, preg_split('/[ \t\n\f\r]+/', $haystack), true);
