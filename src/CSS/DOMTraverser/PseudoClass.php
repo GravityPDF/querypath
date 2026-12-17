@@ -296,14 +296,23 @@ class PseudoClass
 			if ($attrNode->localName === 'lang') {
 				// Language ranges match as |= does, but ignoring ASCII case: :lang(en) matches lang="EN-us".
 				return Util::matchesAttributeValue(
-					strtolower($value),
-					strtolower($attrNode->value),
+					self::asciiLower($value),
+					self::asciiLower($attrNode->value),
 					EventHandler::CONTAINS_WITH_HYPHEN
 				);
 			}
 		}
 
 		return false;
+	}
+
+	/**
+	 * Lowercase A-Z only. Before PHP 8.2, strtolower() follows the locale, so under a Turkish
+	 * locale it turns "I" into a dotless "ı" and :lang(en-IN) would miss lang="en-in".
+	 */
+	private static function asciiLower(string $text): string
+	{
+		return strtr($text, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
 	}
 
 	/**

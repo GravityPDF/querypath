@@ -442,6 +442,43 @@ class QueryPathEventHandlerTest extends TestCase
 		$this->assertEquals(0, $handler->getMatches()->count());
 	}
 
+	public function testAttributeMatchingSharedWithDOMTraverser()
+	{
+		$xml = '<?xml version="1.0" ?><test>'
+			. '<inside id="png" name="photo.png"/><inside id="xpng" name="photoxpng"/>'
+			. '<inside id="tab" name="one&#9;two"/>'
+			. '<inside id="region" lang="en-us-x"/>'
+			. '</test>';
+		$doc = new DomDocument();
+		$doc->loadXML($xml);
+
+		// $= compares text, not a regular expression.
+		$this->assertSame(['png'], $this->legacyIds($doc, 'inside[name$=".png"]'));
+
+		// An empty ^=, $= or *= value matches nothing.
+		$this->assertSame([], $this->legacyIds($doc, 'inside[name^=""]'));
+		$this->assertSame([], $this->legacyIds($doc, 'inside[name$=""]'));
+		$this->assertSame([], $this->legacyIds($doc, 'inside[name*=""]'));
+
+		// ~= splits on any CSS whitespace, not only spaces.
+		$this->assertSame(['tab'], $this->legacyIds($doc, 'inside[name~="two"]'));
+
+		// A hyphenated :lang() range matches longer tags.
+		$this->assertSame(['region'], $this->legacyIds($doc, 'inside:lang(en-us)'));
+	}
+
+	private function legacyIds(DomDocument $doc, string $selector): array
+	{
+		$handler = new QueryPathEventHandler($doc);
+		$handler->find($selector);
+		$found = [];
+		foreach ($handler->getMatches() as $node) {
+			$found[] = $node->getAttribute('id');
+		}
+
+		return $found;
+	}
+
 	public function testPseudoClassLang()
 	{
 
