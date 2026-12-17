@@ -72,6 +72,7 @@ class UtilTest extends TestCase
 		$this->assertTrue(Util::matchesAttributeValue('one', 'one', EventHandler::CONTAINS_WITH_SPACE));
 		$this->assertTrue(Util::matchesAttributeValue('two', 'one two three', EventHandler::CONTAINS_WITH_SPACE));
 		$this->assertTrue(Util::matchesAttributeValue('three', "one\ttwo\nthree", EventHandler::CONTAINS_WITH_SPACE));
+		$this->assertTrue(Util::matchesAttributeValue('one', "one\ttwo", EventHandler::CONTAINS_WITH_SPACE));
 		$this->assertTrue(Util::matchesAttributeValue('four', ' one   four ', EventHandler::CONTAINS_WITH_SPACE));
 
 		$this->assertFalse(Util::matchesAttributeValue('three', 'one two', EventHandler::CONTAINS_WITH_SPACE));
@@ -88,6 +89,7 @@ class UtilTest extends TestCase
 	{
 		$this->assertTrue(Util::matchesAttributeValue('1', '1', EventHandler::IS_EXACTLY));
 		$this->assertTrue(Util::matchesAttributeValue(1, '1', EventHandler::IS_EXACTLY));
+		$this->assertTrue(Util::matchesAttributeValue('1', 1, EventHandler::IS_EXACTLY));
 
 		// PHP's == treats numeric strings as numbers; attribute values are text.
 		foreach (['01', '1.0', '1e0', ' 1', '1 '] as $haystack) {
@@ -167,6 +169,22 @@ class UtilTest extends TestCase
 		// A later hyphen-separated part is not a match.
 		$this->assertSame(0, html5qp($html, 'p:lang(us)')->count());
 		$this->assertSame(0, html5qp($html, 'p:lang(zh-Han)')->count());
+	}
+
+	public function testLangPseudoClassIgnoresTheLocale()
+	{
+		$original = setlocale(LC_CTYPE, '0');
+		if (setlocale(LC_CTYPE, 'tr_TR.ISO-8859-9', 'tr_TR.ISO8859-9', 'tr_TR.iso88599') === false) {
+			$this->markTestSkipped('No Turkish ISO-8859-9 locale is installed.');
+		}
+
+		try {
+			// Under a Turkish locale, PHP < 8.2's strtolower() lowercases "I" to a dotless "ı".
+			$html = '<!DOCTYPE html><html><body><p id="in" lang="en-in">a</p></body></html>';
+			$this->assertSame(['in'], $this->ids(html5qp($html, 'p:lang(en-IN)')));
+		} finally {
+			setlocale(LC_CTYPE, $original);
+		}
 	}
 
 	private function ids($qp): array

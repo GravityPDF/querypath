@@ -969,13 +969,11 @@ class QueryPathEventHandler implements EventHandler, Traverser
 		// TODO: This checks for cases where an explicit language is
 		// set. The spec seems to indicate that an element should inherit
 		// language from the parent... but this is unclear.
-		$operator = self::CONTAINS_WITH_HYPHEN;
-
 		$orig      = $this->matches;
 		$origDepth = $this->findAnyElement;
 
 		// Do first pass: attributes in default namespace
-		$this->attribute('lang', $value, $operator);
+		$this->attribute('lang', $value, self::CONTAINS_WITH_HYPHEN);
 		$lang = $this->matches; // Temp array for merging.
 
 		// Reset
@@ -983,7 +981,7 @@ class QueryPathEventHandler implements EventHandler, Traverser
 		$this->findAnyElement = $origDepth;
 
 		// Do second pass: attributes in 'xml' namespace.
-		$this->attributeNS('lang', 'xml', $value, $operator);
+		$this->attributeNS('lang', 'xml', $value, self::CONTAINS_WITH_HYPHEN);
 
 
 		// Merge results.
