@@ -418,18 +418,18 @@ class Util
 			case EventHandler::IS_EXACTLY:
 				return $needle == $haystack;
 			case EventHandler::CONTAINS_WITH_SPACE:
-				// XXX: This needs testing!
-				return preg_match('/\b/', $haystack) == 1;
-			//return in_array($needle, explode(' ', $haystack));
+				// One of the whitespace-separated words is exactly $needle.
+				return $needle !== '' && in_array($needle, preg_split('/\s+/', $haystack), true);
 			case EventHandler::CONTAINS_WITH_HYPHEN:
-				return in_array($needle, explode('-', $haystack));
+				// Exactly $needle, or $needle followed by a hyphen.
+				return $haystack === $needle || strpos($haystack, $needle . '-') === 0;
 			case EventHandler::CONTAINS_IN_STRING:
 				return strpos($haystack, $needle) !== false;
 			case EventHandler::BEGINS_WITH:
 				return strpos($haystack, $needle) === 0;
 			case EventHandler::ENDS_WITH:
-				//return strrpos($haystack, $needle) === strlen($needle) - 1;
-				return preg_match('/' . $needle . '$/', $haystack) == 1;
+				// Compare as plain text: the value is not a regular expression.
+				return $needle === '' || substr($haystack, -strlen($needle)) === $needle;
 		}
 
 		return false; // Shouldn't be able to get here.
