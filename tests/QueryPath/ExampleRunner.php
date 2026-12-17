@@ -191,13 +191,8 @@ class ExampleRunner
 
 		$pipes = [];
 
-		/*
-		 * proc_open() only accepts an array of arguments from PHP 7.4 onwards.
-		 * Below that the command has to be escaped into a string by hand.
-		 */
-		$spec = PHP_VERSION_ID >= 70400 ? $command : implode(' ', array_map('escapeshellarg', $command));
-
-		$process = proc_open($spec, $descriptors, $pipes, $cwd);
+		// An argument array is passed to the process directly, without a shell.
+		$process = proc_open($command, $descriptors, $pipes, $cwd);
 
 		if (! is_resource($process)) {
 			throw new RuntimeException('Could not start ' . end($command));
