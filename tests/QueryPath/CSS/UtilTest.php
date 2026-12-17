@@ -3,6 +3,7 @@
 namespace QueryPathTests\CSS;
 
 use QueryPath\CSS\DOMTraverser\Util;
+use QueryPath\CSS\EventHandler;
 use QueryPathTests\TestCase;
 
 /**
@@ -49,5 +50,72 @@ class UtilTest extends TestCase
 
 		// Test invalid values
 		$this->assertEquals([0, 0], Util::parseAnB('obviously + invalid'));
+	}
+
+	public function testMatchesAttributeValueEndsWith()
+	{
+		$this->assertTrue(Util::matchesAttributeValue('png', 'photo.png', EventHandler::ENDS_WITH));
+		$this->assertTrue(Util::matchesAttributeValue('.png', 'photo.png', EventHandler::ENDS_WITH));
+		$this->assertTrue(Util::matchesAttributeValue('photo.png', 'photo.png', EventHandler::ENDS_WITH));
+		$this->assertTrue(Util::matchesAttributeValue('/index', '/docs/index', EventHandler::ENDS_WITH));
+		$this->assertTrue(Util::matchesAttributeValue('(1)', 'copy (1)', EventHandler::ENDS_WITH));
+
+		// The value is literal text, not a regular expression.
+		$this->assertFalse(Util::matchesAttributeValue('.png', 'photoxpng', EventHandler::ENDS_WITH));
+		$this->assertFalse(Util::matchesAttributeValue('a+', 'aaa', EventHandler::ENDS_WITH));
+		$this->assertFalse(Util::matchesAttributeValue('png', 'photo.png.bak', EventHandler::ENDS_WITH));
+		$this->assertFalse(Util::matchesAttributeValue('png', "photo.png\n", EventHandler::ENDS_WITH));
+	}
+
+	public function testMatchesAttributeValueContainsWord()
+	{
+		$this->assertTrue(Util::matchesAttributeValue('one', 'one', EventHandler::CONTAINS_WITH_SPACE));
+		$this->assertTrue(Util::matchesAttributeValue('two', 'one two three', EventHandler::CONTAINS_WITH_SPACE));
+		$this->assertTrue(Util::matchesAttributeValue('three', "one\ttwo\nthree", EventHandler::CONTAINS_WITH_SPACE));
+		$this->assertTrue(Util::matchesAttributeValue('four', ' one   four ', EventHandler::CONTAINS_WITH_SPACE));
+
+		$this->assertFalse(Util::matchesAttributeValue('three', 'one two', EventHandler::CONTAINS_WITH_SPACE));
+		$this->assertFalse(Util::matchesAttributeValue('tw', 'one two', EventHandler::CONTAINS_WITH_SPACE));
+		$this->assertFalse(Util::matchesAttributeValue('one two', 'one two', EventHandler::CONTAINS_WITH_SPACE));
+		$this->assertFalse(Util::matchesAttributeValue('', 'one two', EventHandler::CONTAINS_WITH_SPACE));
+	}
+
+	public function testMatchesAttributeValueHyphenPrefix()
+	{
+		$this->assertTrue(Util::matchesAttributeValue('en', 'en', EventHandler::CONTAINS_WITH_HYPHEN));
+		$this->assertTrue(Util::matchesAttributeValue('en', 'en-US', EventHandler::CONTAINS_WITH_HYPHEN));
+		$this->assertTrue(Util::matchesAttributeValue('en-US', 'en-US', EventHandler::CONTAINS_WITH_HYPHEN));
+		$this->assertTrue(Util::matchesAttributeValue('zh-Hant', 'zh-Hant-TW', EventHandler::CONTAINS_WITH_HYPHEN));
+
+		$this->assertFalse(Util::matchesAttributeValue('en', 'x-en', EventHandler::CONTAINS_WITH_HYPHEN));
+		$this->assertFalse(Util::matchesAttributeValue('US', 'en-US', EventHandler::CONTAINS_WITH_HYPHEN));
+		$this->assertFalse(Util::matchesAttributeValue('en', 'english', EventHandler::CONTAINS_WITH_HYPHEN));
+	}
+
+	public function testAttributeSelectorsThroughFind()
+	{
+		$html = '<!DOCTYPE html><html><body>'
+			. '<img id="real" src="photo.png"><img id="fake" src="photoxpng">'
+			. '<a href="/docs/index">d</a>'
+			. '<p class="one two">t</p>'
+			. '<span id="us" lang="en-US">e</span><span id="xen" lang="x-en">x</span>'
+			. '</body></html>';
+
+		$this->assertSame(['real'], $this->ids(html5qp($html, 'img[src$=".png"]')));
+		$this->assertSame(1, html5qp($html, 'a[href$="/index"]')->count());
+		$this->assertSame(1, html5qp($html, 'p[class~="two"]')->count());
+		$this->assertSame(0, html5qp($html, 'p[class~="three"]')->count());
+		$this->assertSame(['us'], $this->ids(html5qp($html, 'span[lang|="en"]')));
+		$this->assertSame(['us'], $this->ids(html5qp($html, 'span[lang|="en-US"]')));
+	}
+
+	private function ids($qp): array
+	{
+		$ids = [];
+		foreach ($qp->get() as $node) {
+			$ids[] = $node->getAttribute('id');
+		}
+
+		return $ids;
 	}
 }
