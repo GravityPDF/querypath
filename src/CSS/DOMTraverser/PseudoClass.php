@@ -292,20 +292,14 @@ class PseudoClass
 		// TODO: This checks for cases where an explicit language is
 		// set. The spec seems to indicate that an element should inherit
 		// language from the parent... but this is unclear.
-		$operator = (strpos($value, '-') !== false) ? EventHandler::IS_EXACTLY : EventHandler::CONTAINS_WITH_HYPHEN;
-
-		$match = true;
 		foreach ($node->attributes as $attrNode) {
 			if ($attrNode->localName === 'lang') {
-				if ($attrNode->nodeName === $attrNode->localName) {
-					// fprintf(STDOUT, "%s in NS %s\n", $attrNode->name, $attrNode->nodeName);
-					return Util::matchesAttribute($node, 'lang', $value, $operator);
-				}
-
-				$nsuri = $attrNode->namespaceURI;
-
-				// fprintf(STDOUT, "%s in NS %s\n", $attrNode->name, $nsuri);
-				return Util::matchesAttributeNS($node, 'lang', $nsuri, $value, $operator);
+				// Language ranges match as |= does, but ignoring ASCII case: :lang(en) matches lang="EN-us".
+				return Util::matchesAttributeValue(
+					strtolower($value),
+					strtolower($attrNode->value),
+					EventHandler::CONTAINS_WITH_HYPHEN
+				);
 			}
 		}
 
