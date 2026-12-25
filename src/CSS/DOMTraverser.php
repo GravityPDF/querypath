@@ -1033,6 +1033,11 @@ class DOMTraverser implements Traverser
 					if ($attrNode->localName === $name) {
 						$nsuri   = $attrNode->namespaceURI;
 						$matches = Util::matchesAttributeNS($node, $name, $nsuri, $val, $attr['op']);
+
+						// One matching attribute is enough, whatever the others with this name hold.
+						if ($matches) {
+							break;
+						}
 					}
 				}
 			} // No namespace.

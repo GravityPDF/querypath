@@ -46,6 +46,7 @@ QueryPath Changelog
 - **Behaviour change.** `:lang()` with a hyphenated range now matches longer tags, so `:lang(zh-Hant)` matches `lang="zh-Hant-TW"` where it used to need an exact match, and it ignores ASCII case whatever the locale, so `:lang(en)` matches `lang="EN-us"`. `[attr^=""]`, `[attr$=""]` and `[attr*=""]` now match nothing, as CSS defines, instead of every element with the attribute. `~=` splits on CSS whitespace only (space, tab, LF, FF, CR), so a vertical tab no longer separates words
 - **Behaviour change.** The legacy `QueryPath\CSS\QueryPathEventHandler` now matches attribute values with the same code as `DOMTraverser`, so it gets the `$=`, `|=` and empty-value fixes above, and its `:lang()` treats a hyphenated range as `|=` does. Its `~=` already matched whole words, but split on spaces only; tab, LF, FF and CR now separate words too, and an empty value no longer matches. Its `:lang()` is still case-sensitive. `[name|="us"]` and `:lang(us)` no longer match `en-us`
 - **Behaviour change.** Fix the `=` attribute selector comparing values with PHP's loose `==`, so a numeric value matched other spellings of the same number: `[data-n="1"]` also matched `data-n="01"`, `"1.0"`, `"1e0"` and `" 1"`. Values are now compared as text
+- Fix an attribute selector with a wildcard namespace testing only the last attribute with that name (issue #175). With `a:k="yes" b:k="no"` on an element, `[*|k="yes"]` did not match it. It now matches when any attribute with that name matches, whatever its namespace
 
 # 4.3.0
 
