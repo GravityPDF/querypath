@@ -197,6 +197,43 @@ class DOMTraverserTest extends TestCase
 		$this->assertEquals(1, count($matches));
 	}
 
+	/**
+	 * `[*|att]` matches when any attribute with that local name matches, in any namespace or none.
+	 *
+	 * @dataProvider wildcardNamespaceAttributeProvider
+	 */
+	public function testWildcardNamespaceTestsEveryAttribute($selector, array $expected)
+	{
+		$xml = '<?xml version="1.0"?><root xmlns:a="urn:a" xmlns:b="urn:b">'
+			. '<p id="first" a:k="yes" b:k="no-1"/>'
+			. '<p id="last" a:k="no-1" b:k="yes"/>'
+			. '<p id="plain" k="yes" b:k="no-1"/>'
+			. '<p id="none" a:other="yes" b:k="no-1"/>'
+			. '</root>';
+
+		$ids = [];
+		foreach (qp($xml, $selector) as $match) {
+			$ids[] = $match->attr('id');
+		}
+
+		$this->assertSame($expected, $ids);
+	}
+
+	public static function wildcardNamespaceAttributeProvider(): array
+	{
+		return [
+			['p[*|k="yes"]', ['first', 'last', 'plain']],
+			['p[*|k="no-1"]', ['first', 'last', 'plain', 'none']],
+			['p[*|k^="ye"]', ['first', 'last', 'plain']],
+			['p[*|k|="no"]', ['first', 'last', 'plain', 'none']],
+			['p[*|k="yes"][*|k="no-1"]', ['first', 'last', 'plain']],
+			['p:not([*|k="yes"])', ['none']],
+			['p[*|k]', ['first', 'last', 'plain', 'none']],
+			['p[*|k="maybe"]', []],
+			['p[a|k="yes"]', ['first']],
+		];
+	}
+
 	public function testMatchId()
 	{
 		$matches = $this->find('idtest#idtest-one');
