@@ -61,6 +61,35 @@ class PseudoClassTest extends TestCase
 		$this->assertFalse($ret);
 	}
 
+	public function testLangInheritedFromAncestors()
+	{
+		$xml = '<?xml version="1.0"?><root lang="en"><wrap lang="fr"><foo>t</foo></wrap><bar>t</bar></root>';
+		$doc = new DOMDocument('1.0');
+		$doc->loadXML($xml);
+		$foo = $doc->getElementsByTagName('foo')->item(0);
+		$bar = $doc->getElementsByTagName('bar')->item(0);
+		$root = $doc->documentElement;
+		$ps   = new PseudoClass();
+
+		$this->assertTrue($ps->elementMatches('lang', $foo, $root, 'fr'));
+		$this->assertFalse($ps->elementMatches('lang', $foo, $root, 'en'));
+
+		$this->assertTrue($ps->elementMatches('lang', $bar, $root, 'en'));
+		$this->assertFalse($ps->elementMatches('lang', $bar, $root, 'fr'));
+	}
+
+	public function testLangEmptyOnElementBlocksInheritance()
+	{
+		$xml = '<?xml version="1.0"?><root lang="en"><foo lang="">t</foo></root>';
+		$doc = new DOMDocument('1.0');
+		$doc->loadXML($xml);
+		$foo  = $doc->getElementsByTagName('foo')->item(0);
+		$root = $doc->documentElement;
+		$ps   = new PseudoClass();
+
+		$this->assertFalse($ps->elementMatches('lang', $foo, $root, 'en'));
+	}
+
 	public function testLangNS()
 	{
 		$xml = '<?xml version="1.0"?><root><foo xml:lang="en-US">test</foo></root>';
