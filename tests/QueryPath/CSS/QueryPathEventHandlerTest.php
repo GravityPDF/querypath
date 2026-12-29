@@ -479,6 +479,23 @@ class QueryPathEventHandlerTest extends TestCase
 		return $found;
 	}
 
+	public function testLangInheritedFromAncestors()
+	{
+		$xml = '<?xml version="1.0"?><test lang="en"><wrap lang="fr"><inside id="p">t</inside></wrap><inside id="q">t</inside></test>';
+		$doc = new DomDocument();
+		$doc->loadXML($xml);
+
+		$handler = new QueryPathEventHandler($doc);
+		$handler->find('inside:lang(fr)');
+		$this->assertEquals(1, $handler->getMatches()->count());
+		$this->assertEquals('p', $this->firstMatch($handler->getMatches())->getAttribute('id'));
+
+		$handler = new QueryPathEventHandler($doc);
+		$handler->find('inside:lang(en)');
+		$this->assertEquals(1, $handler->getMatches()->count());
+		$this->assertEquals('q', $this->firstMatch($handler->getMatches())->getAttribute('id'));
+	}
+
 	public function testPseudoClassLang()
 	{
 

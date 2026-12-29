@@ -403,6 +403,27 @@ class Util
 	/**
 	 * Check for attr value matches based on an operation.
 	 */
+	/**
+	 * Nearest ancestor-or-self language tag from xml:lang (preferred) or lang.
+	 *
+	 * Returns null when no element on the path sets either attribute, including when
+	 * $node is not an element.
+	 */
+	public static function inheritedLangTag(DOMNode $node): ?string
+	{
+		while ($node instanceof DOMElement) {
+			if ($node->hasAttributeNS('http://www.w3.org/XML/1998/namespace', 'lang')) {
+				return $node->getAttributeNS('http://www.w3.org/XML/1998/namespace', 'lang');
+			}
+			if ($node->hasAttribute('lang')) {
+				return $node->getAttribute('lang');
+			}
+			$node = $node->parentNode;
+		}
+
+		return null;
+	}
+
 	public static function matchesAttributeValue($needle, $haystack, $operation): bool
 	{
 		// Attribute values are text: compare them as strings, never as numbers.

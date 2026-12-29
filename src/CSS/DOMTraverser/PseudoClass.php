@@ -289,21 +289,17 @@ class PseudoClass
 	 */
 	protected function lang($node, $value)
 	{
-		// TODO: This checks for cases where an explicit language is
-		// set. The spec seems to indicate that an element should inherit
-		// language from the parent... but this is unclear.
-		foreach ($node->attributes as $attrNode) {
-			if ($attrNode->localName === 'lang') {
-				// Language ranges match as |= does, but ignoring ASCII case: :lang(en) matches lang="EN-us".
-				return Util::matchesAttributeValue(
-					self::asciiLower($value),
-					self::asciiLower($attrNode->value),
-					EventHandler::CONTAINS_WITH_HYPHEN
-				);
-			}
+		$lang = Util::inheritedLangTag($node);
+		if ($lang === null || $lang === '') {
+			return false;
 		}
 
-		return false;
+		// Language ranges match as |= does, but ignoring ASCII case: :lang(en) matches lang="EN-us".
+		return Util::matchesAttributeValue(
+			self::asciiLower($value),
+			self::asciiLower($lang),
+			EventHandler::CONTAINS_WITH_HYPHEN
+		);
 	}
 
 	/**

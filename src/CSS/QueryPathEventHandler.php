@@ -966,32 +966,16 @@ class QueryPathEventHandler implements EventHandler, Traverser
 	 */
 	protected function lang($value)
 	{
-		// TODO: This checks for cases where an explicit language is
-		// set. The spec seems to indicate that an element should inherit
-		// language from the parent... but this is unclear.
-		$orig      = $this->matches;
-		$origDepth = $this->findAnyElement;
-
-		// Do first pass: attributes in default namespace
-		$this->attribute('lang', $value, self::CONTAINS_WITH_HYPHEN);
-		$lang = $this->matches; // Temp array for merging.
-
-		// Reset
-		$this->matches        = $orig;
-		$this->findAnyElement = $origDepth;
-
-		// Do second pass: attributes in 'xml' namespace.
-		$this->attributeNS('lang', 'xml', $value, self::CONTAINS_WITH_HYPHEN);
-
-
-		// Merge results.
-		// FIXME: Note that we lose natural ordering in
-		// the document because we search for xml:lang separately
-		// from lang.
-		foreach ($this->matches as $added) {
-			$lang->offsetSet($added);
+		$found   = new SplObjectStorage();
+		$matches = $this->candidateList();
+		foreach ($matches as $item) {
+			$lang = Util::inheritedLangTag($item);
+			if ($lang !== null && $lang !== '' && $this->attrValMatches($value, $lang, self::CONTAINS_WITH_HYPHEN)) {
+				$found->offsetSet($item);
+			}
 		}
-		$this->matches = $lang;
+		$this->matches        = $found;
+		$this->findAnyElement = false;
 	}
 
 	/**
